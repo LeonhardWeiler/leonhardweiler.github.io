@@ -23,16 +23,73 @@
       </ul>
     </nav>
 
-    <p>
-      My name is <strong>Leonhard</strong>. I'm interested in everything vaguely
-      related to computers. I especially like the art of good written source
-      code as well as minimal and understandable software design. Doing that
-      well is <strong>a lot</strong> harder than it seems so please if you have
-      anything to improve at my projects, make a pull request or file an issue
-      :)
-    </p>
+    <pre class="art" aria-hidden="true"></pre>
+    <script>
+      const art = document.querySelector(".art");
+      const ramp = " .,:-=+*%#@";
+      const noise = "!?/\\|<>{}[]()01$&";
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const ripples = [];
+      let cw, ch, cols, rows;
+      let target = null;
+      const pos = { x: innerWidth / 2, y: innerHeight / 2 };
 
-    <br />
-    <a href="https://keepandroidopen.org/">KEEP ANDROID OPEN!</a>
+      function resize() {
+        const probe = document.createElement("span");
+        probe.textContent = "M".repeat(100);
+        art.append(probe);
+        const r = probe.getBoundingClientRect();
+        probe.remove();
+        cw = r.width / 100;
+        ch = r.height;
+        cols = Math.ceil(innerWidth / cw);
+        rows = Math.ceil(innerHeight / ch);
+      }
+
+      function frame(ms) {
+        const t = ms / 1000;
+        const goal = target ?? {
+          x: innerWidth * (0.5 + 0.3 * Math.sin(t * 0.5)),
+          y: innerHeight * (0.5 + 0.3 * Math.sin(t * 0.8)),
+        };
+        pos.x += (goal.x - pos.x) * 0.08;
+        pos.y += (goal.y - pos.y) * 0.08;
+        while (ripples.length && t - ripples[0].t > 2.5) ripples.shift();
+
+        let out = "";
+        for (let j = 0; j < rows; j++) {
+          const py = j * ch;
+          for (let i = 0; i < cols; i++) {
+            const px = i * cw;
+            let v = 0.12 + 0.1 * Math.sin(px * 0.012 + t) * Math.cos(py * 0.02 - t * 0.7);
+            const dx = px - pos.x, dy = py - pos.y;
+            const glow = Math.exp(-(dx * dx + dy * dy) / 20000);
+            v += glow * (0.9 + 0.1 * Math.sin(Math.atan2(dy, dx) * 6 - t * 4));
+            for (const r of ripples) {
+              const age = t - r.t;
+              const d = Math.hypot(px - r.x, py - r.y) - age * 500;
+              v += Math.exp(-(d * d) / 600) * (1 - age / 2.5);
+            }
+            out += glow > 0.4 && Math.random() < glow * 0.3
+              ? noise[(Math.random() * noise.length) | 0]
+              : ramp[Math.min(ramp.length - 1, Math.max(0, (v * ramp.length) | 0))];
+          }
+          out += "\n";
+        }
+        art.textContent = out;
+        if (!reduce) requestAnimationFrame(frame);
+      }
+
+      addEventListener("resize", resize);
+      addEventListener("pointermove", (e) => {
+        target = { x: e.clientX, y: e.clientY };
+        if (reduce) frame(0);
+      });
+      addEventListener("pointerdown", (e) => {
+        ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 });
+      });
+      resize();
+      requestAnimationFrame(frame);
+    </script>
   </body>
 </html>

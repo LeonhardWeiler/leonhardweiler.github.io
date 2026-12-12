@@ -41,7 +41,7 @@
         const r = probe.getBoundingClientRect();
         probe.remove();
         cw = r.width / 100;
-        ch = r.height;
+        ch = parseFloat(getComputedStyle(art).fontSize);
         cols = Math.ceil(innerWidth / cw);
         rows = Math.ceil(innerHeight / ch);
       }
